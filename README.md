@@ -45,6 +45,48 @@ Run the checks:
 python -m unittest discover -s tests -v
 ```
 
+## Sample daily report
+
+Running the demo on the synthetic logs prints a report like this (one day,
+2026-11-22, six calls after dedupe):
+
+```
+Calls collected (after dedupe): 6
+Hourly buckets: 5 (5 new, 0 already sent)
+
+By repo:
+Group                                         Calls       Input    Output   Cache read  Cost USD
+rajnibalian123/knowledge-assistant-rag            2       1,120    23,600    1,100,000    0.6788
+rajnibalian123/kyc-compliance-rag                 4     123,070    63,000    9,280,000    9.5330
+
+By model:
+Group                                         Calls       Input    Output   Cache read  Cost USD
+claude-haiku-4-5                                  1         480     1,500      200,000    0.0304
+claude-opus-4-5                                   3     120,970    53,200    8,080,000    8.8697
+claude-sonnet-4-5                                 2       2,740    31,900    2,100,000    1.3117
+
+By day:
+Group                                         Calls       Input    Output   Cache read  Cost USD
+2026-11-22                                        6     124,190    86,600   10,380,000   10.2118
+
+Total API-equivalent cost: $10.2118 (list rates — apply each project's share to the real bill)
+```
+
+How to read it:
+
+- **One row per group, three groupings.** The same buckets are sliced by
+  repo, by model, and by day, so you can see which project or model is
+  driving the cost. Here `kyc-compliance-rag` is 93% of the day's cost
+  ($9.53 of $10.21), and `claude-opus-4-5` is the most expensive model.
+- **Cache read is the big column.** 10,380,000 tokens arrived through cache
+  reads versus 124,190 fresh input tokens — about 84× more. At a tenth of
+  the fresh-input rate, that is what keeps the day at $10.21 instead of
+  several times more.
+- **The same report lands in `out/report.csv`** (grouped by repo), so you
+  can open it in a spreadsheet or feed it to another tool. The watermark
+  in `out/state.json` remembers which buckets were already reported, so
+  running the demo again only reports new hours.
+
 ## The numbers
 
 - **Dollars are API-equivalent, not real spend.** Each call is priced at list
